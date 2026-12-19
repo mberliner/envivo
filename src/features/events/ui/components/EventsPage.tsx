@@ -133,15 +133,27 @@ export function EventsPage({ initialCities, initialCategories }: EventsPageProps
     [setParams]
   );
 
+  const totalPages = Math.ceil(total / limit);
+  const currentPage = Math.floor(offset / limit) + 1;
+  const lastPageOffset = Math.max(0, (totalPages - 1) * limit);
+  const isLastPage = !hasMore || offset >= lastPageOffset;
+
   /**
    * Pagination handlers
    */
   const handleNextPage = useCallback(() => {
-    if (hasMore) {
+    if (!isLastPage) {
       setOffset((prev) => prev + limit);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, [hasMore, limit]);
+  }, [isLastPage, limit]);
+
+  const handleLastPage = useCallback(() => {
+    if (!isLastPage) {
+      setOffset(lastPageOffset);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [isLastPage, lastPageOffset]);
 
   const handlePrevPage = useCallback(() => {
     if (offset > 0) {
@@ -233,7 +245,7 @@ export function EventsPage({ initialCities, initialCategories }: EventsPageProps
 
             {/* Pagination Controls */}
             {total > limit && (
-              <div className="flex justify-center items-center gap-4 mt-8">
+              <div className="flex flex-wrap justify-center items-center gap-3 sm:gap-4 mt-8">
                 <button
                   onClick={handlePrevPage}
                   disabled={offset === 0}
@@ -247,19 +259,32 @@ export function EventsPage({ initialCities, initialCategories }: EventsPageProps
                 </button>
 
                 <span className="text-sm text-gray-600">
-                  Página {Math.floor(offset / limit) + 1} de {Math.ceil(total / limit)}
+                  Página {currentPage} de {totalPages}
                 </span>
 
                 <button
                   onClick={handleNextPage}
-                  disabled={!hasMore}
+                  disabled={isLastPage}
                   className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    !hasMore
+                    isLastPage
                       ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                       : 'bg-purple-600 text-white hover:bg-purple-700'
                   }`}
                 >
                   Siguiente →
+                </button>
+
+                <button
+                  onClick={handleLastPage}
+                  disabled={isLastPage}
+                  aria-label="Ir a la página final"
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                    isLastPage
+                      ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                      : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                  }`}
+                >
+                  Última »
                 </button>
               </div>
             )}
