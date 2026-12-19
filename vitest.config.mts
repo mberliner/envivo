@@ -33,6 +33,9 @@ export default defineConfig({
         // Exclusiones adicionales
         '**/docs/**',              // Documentación (ejemplos, no código ejecutable)
         '**/e2e/**',               // Tests E2E (ya testeados con Playwright)
+        '**/playwright-report/**', // Reportes HTML/trace generados por Playwright
+        '**/test-results/**',      // Artefactos generados por Playwright
+        '**/coverage/**',          // Reportes generados por Vitest
         '**/config/**',            // Archivos de configuración (solo data)
         '**/*.config.{js,mjs,ts}', // Archivos de configuración
         'src/app/**/layout.tsx',   // UI layouts (testear con E2E)
