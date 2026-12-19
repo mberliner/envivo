@@ -47,7 +47,7 @@ describe('AllAccessMapper', () => {
       expect(result?.title).toBe('Los Espiritus'); // Extracted from link
     });
 
-    it('should handle cards without description (date)', () => {
+    it('should leave date undefined for cards without description (date)', () => {
       const card: CrowderCard = {
         title: 'Test Event',
         description: null,
@@ -58,7 +58,7 @@ describe('AllAccessMapper', () => {
       const result = AllAccessMapper.cardToRawEvent(card, baseUrl);
 
       expect(result).not.toBeNull();
-      expect(result?.date).toBeInstanceOf(Date); // Should have fallback date
+      expect(result?.date).toBeUndefined(); // Empty fallback instead of fake Dec 31 date
     });
 
     it('should return null for cards without link', () => {
@@ -199,6 +199,26 @@ describe('AllAccessMapper', () => {
       const result = AllAccessMapper.cardToRawEvent(card, baseUrl);
 
       expect(result?.date).toBeInstanceOf(Date);
+    });
+
+    it('should parse dates with explicit year', () => {
+      const date = AllAccessMapper.parseSpanishDate('8 de septiembre de 2027', {
+        requireYear: true,
+      });
+
+      expect(date).toBeInstanceOf(Date);
+      expect(date?.getFullYear()).toBe(2027);
+      expect(date?.getMonth()).toBe(8);
+      expect(date?.getDate()).toBe(8);
+
+      // Without explicit year, requireYear returns undefined
+      expect(
+        AllAccessMapper.parseSpanishDate('5 de febrero', { requireYear: true })
+      ).toBeUndefined();
+    });
+
+    it('should reject invalid calendar dates', () => {
+      expect(AllAccessMapper.parseSpanishDate('31 de febrero de 2027')).toBeUndefined();
     });
   });
 

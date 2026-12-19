@@ -130,26 +130,26 @@ describe('SearchService', () => {
       const dateFrom = new Date('2025-03-01');
       mockRepository.findByFilters = vi.fn().mockImplementation(({ dateFrom: df }) => {
         if (!df) return mockEvents;
-        return mockEvents.filter((e) => e.date >= df);
+        return mockEvents.filter((e) => e.date !== undefined && e.date >= df);
       });
 
       const result = await service.search({ dateFrom });
 
       expect(result.events.length).toBeGreaterThan(0);
-      expect(result.events.every((e) => e.date >= dateFrom)).toBe(true);
+      expect(result.events.every((e) => e.date !== undefined && e.date >= dateFrom)).toBe(true);
     });
 
     test('filtra por fecha hasta', async () => {
       const dateTo = new Date('2025-04-01');
       mockRepository.findByFilters = vi.fn().mockImplementation(({ dateTo: dt }) => {
         if (!dt) return mockEvents;
-        return mockEvents.filter((e) => e.date <= dt);
+        return mockEvents.filter((e) => e.date !== undefined && e.date <= dt);
       });
 
       const result = await service.search({ dateTo });
 
       expect(result.events.length).toBeGreaterThan(0);
-      expect(result.events.every((e) => e.date <= dateTo)).toBe(true);
+      expect(result.events.every((e) => e.date !== undefined && e.date <= dateTo)).toBe(true);
     });
 
     test('filtra por rango de fechas', async () => {
@@ -158,8 +158,8 @@ describe('SearchService', () => {
 
       mockRepository.findByFilters = vi.fn().mockImplementation(({ dateFrom: df, dateTo: dt }) => {
         return mockEvents.filter((e) => {
-          if (df && e.date < df) return false;
-          if (dt && e.date > dt) return false;
+          if (df && (!e.date || e.date < df)) return false;
+          if (dt && (!e.date || e.date > dt)) return false;
           return true;
         });
       });
@@ -167,7 +167,9 @@ describe('SearchService', () => {
       const result = await service.search({ dateFrom, dateTo });
 
       expect(result.events.length).toBeGreaterThan(0);
-      expect(result.events.every((e) => e.date >= dateFrom && e.date <= dateTo)).toBe(true);
+      expect(
+        result.events.every((e) => e.date !== undefined && e.date >= dateFrom && e.date <= dateTo)
+      ).toBe(true);
     });
   });
 
@@ -227,8 +229,8 @@ describe('SearchService', () => {
             if (search && !e.title.toLowerCase().includes(search.toLowerCase())) return false;
             if (category && e.category !== category) return false;
             if (city && e.city !== city) return false;
-            if (df && e.date < df) return false;
-            if (dt && e.date > dt) return false;
+            if (df && (!e.date || e.date < df)) return false;
+            if (dt && (!e.date || e.date > dt)) return false;
             return true;
           });
         });
@@ -247,6 +249,7 @@ describe('SearchService', () => {
           (e) =>
             e.category === 'Concierto' &&
             e.city === 'Buenos Aires' &&
+            e.date !== undefined &&
             e.date >= dateFrom &&
             e.date <= dateTo
         )
@@ -462,8 +465,8 @@ describe('SearchService', () => {
 
       mockRepository.findByFilters = vi.fn().mockImplementation(({ dateFrom, dateTo }) => {
         return mockEvents.filter((e) => {
-          if (dateFrom && e.date < dateFrom) return false;
-          if (dateTo && e.date > dateTo) return false;
+          if (dateFrom && (!e.date || e.date < dateFrom)) return false;
+          if (dateTo && (!e.date || e.date > dateTo)) return false;
           return true;
         });
       });
@@ -473,7 +476,9 @@ describe('SearchService', () => {
         dateTo: nextMonth,
       });
 
-      expect(result.events.every((e) => e.date >= now && e.date <= nextMonth)).toBe(true);
+      expect(
+        result.events.every((e) => e.date !== undefined && e.date >= now && e.date <= nextMonth)
+      ).toBe(true);
     });
   });
 });

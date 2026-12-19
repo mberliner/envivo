@@ -389,8 +389,8 @@ export const filterEventsByCategory = (category: string): Event[] => {
  */
 export const filterEventsByDateRange = (from?: Date, to?: Date): Event[] => {
   return mockEvents.filter((event) => {
-    if (from && event.date < from) return false;
-    if (to && event.date > to) return false;
+    if (from && (!event.date || event.date < from)) return false;
+    if (to && (!event.date || event.date > to)) return false;
     return true;
   });
 };

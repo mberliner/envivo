@@ -9,7 +9,7 @@
   },
   "contentRules": {
     "minTitleLength": 2,
-    "requiredFields": ["title", "date"]
+    "requiredFields": ["title"]
   },
   "duplicateRules": {
     "matchFields": ["title", "date", "venueName"],

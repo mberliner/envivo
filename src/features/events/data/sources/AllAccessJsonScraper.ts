@@ -11,6 +11,7 @@
  */
 
 import axios, { AxiosInstance } from 'axios';
+import * as cheerio from 'cheerio';
 import { IDataSource } from '@/features/events/domain/interfaces/IDataSource';
 import { RawEvent } from '@/features/events/domain/entities/Event';
 import { AllAccessMapper } from './AllAccessMapper';
@@ -277,7 +278,7 @@ export class AllAccessJsonScraper implements IDataSource {
         }
       }
 
-      // Extraer venue y dirección
+      // Extraer dirección y venue
       if (jsonLd.location?.name) {
         detailData.venue = jsonLd.location.name;
       }
@@ -288,9 +289,44 @@ export class AllAccessJsonScraper implements IDataSource {
           detailData.address = parts.join(', ');
         }
       }
+
+      // Fallback 1: si falta startDate en JSON-LD, intentar parsear desde jsonLd.description
+      if (!detailData.startTime && typeof jsonLd.description === 'string') {
+        const descDate = AllAccessMapper.parseSpanishDate(jsonLd.description);
+        if (descDate) {
+          detailData.startTime = descDate;
+        }
+      }
+    }
+
+    // Fallback 2: si sigue faltando startTime, buscar fecha con año explícito en el bloque principal
+    // (antes de secciones de preventa/venta general para evitar tomar fechas comerciales)
+    if (!detailData.startTime) {
+      const htmlDate = this.extractDateFromEventHtml(html);
+      if (htmlDate) {
+        detailData.startTime = htmlDate;
+      }
     }
 
     return detailData;
+  }
+
+  /**
+   * Extrae una fecha en español con año explícito desde el bloque principal del evento en HTML.
+   * Recorta antes de menciones de preventa / venta general para no confundir fechas de venta.
+   */
+  private extractDateFromEventHtml(html: string): Date | undefined {
+    const $ = cheerio.load(html);
+    const blockText = $('#event_content .block_mixrich').first().text().replace(/\s+/g, ' ').trim();
+
+    if (!blockText) {
+      return undefined;
+    }
+
+    const saleSectionIdx = blockText.search(/\b(pre[- ]?venta|venta\s+general)\b/i);
+    const candidateText = saleSectionIdx >= 0 ? blockText.slice(0, saleSectionIdx) : blockText;
+
+    return AllAccessMapper.parseSpanishDate(candidateText, { requireYear: true });
   }
 
   /**

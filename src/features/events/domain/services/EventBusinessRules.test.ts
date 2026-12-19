@@ -86,12 +86,17 @@ describe('EventBusinessRules', () => {
       expect(result.reason).toContain('Título muy corto');
     });
 
-    test('rechaza evento sin fecha', async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const event = createValidEvent({ date: null as any });
+    test('acepta evento sin fecha', async () => {
+      const event = createValidEvent({ date: undefined });
+      const result = await rules.isAcceptable(event);
+      expect(result.valid).toBe(true);
+    });
+
+    test('rechaza evento con fecha inválida', async () => {
+      const event = createValidEvent({ date: new Date('') });
       const result = await rules.isAcceptable(event);
       expect(result.valid).toBe(false);
-      expect(result.reason).toContain('Campo requerido faltante: date');
+      expect(result.reason).toContain('Fecha inválida o faltante');
     });
   });
 

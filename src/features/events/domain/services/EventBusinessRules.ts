@@ -56,7 +56,7 @@ export const DEFAULT_BUSINESS_RULES: BusinessRulesConfig = {
   },
   contentRules: {
     minTitleLength: 2,
-    requiredFields: ['title', 'date'], // Mínimos requeridos
+    requiredFields: ['title'], // date es opcional (eventos sin fecha se guardan sin mostrarla)
   },
   duplicateRules: {
     matchFields: ['title', 'date', 'venueName'],
@@ -141,10 +141,24 @@ export class EventBusinessRules {
    * Valida que la fecha del evento esté en el rango permitido
    */
   private validateDate(event: Event): ValidationResult {
+    // Eventos sin fecha son válidos (se muestran sin fecha en UI)
+    if (event.date === undefined || event.date === null) {
+      return { valid: true };
+    }
+
     const { minDaysInFuture, maxDaysInFuture, allowPastEvents } = this.config.dateRules;
 
     const now = new Date();
     const eventDate = new Date(event.date);
+
+    if (isNaN(eventDate.getTime())) {
+      return {
+        valid: false,
+        reason: 'Fecha inválida o faltante',
+        field: 'date',
+      };
+    }
+
     const diffInDays = Math.floor((eventDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
     // Evento muy en el pasado
@@ -319,13 +333,20 @@ export class EventBusinessRules {
   isDuplicate(incoming: Event, existing: Event): boolean {
     const { dateToleranceHours, fuzzyMatchThreshold } = this.config.duplicateRules;
 
-    // 1. Validar fecha similar
-    const hoursDiff = Math.abs(
-      (new Date(incoming.date).getTime() - new Date(existing.date).getTime()) / (1000 * 60 * 60)
-    );
+    // 1. Validar fecha similar (si ambos tienen fecha)
+    if (incoming.date && existing.date) {
+      const hoursDiff = Math.abs(
+        (new Date(incoming.date).getTime() - new Date(existing.date).getTime()) / (1000 * 60 * 60)
+      );
 
-    if (hoursDiff > dateToleranceHours) {
-      return false; // Fechas muy diferentes
+      if (hoursDiff > dateToleranceHours) {
+        return false; // Fechas muy diferentes
+      }
+    } else if (incoming.date !== existing.date) {
+      // Si uno tiene fecha y el otro no, solo considerar duplicado si comparten externalId
+      if (!incoming.externalId || incoming.externalId !== existing.externalId) {
+        return false;
+      }
     }
 
     // 2. Validar título similar (fuzzy matching)
@@ -393,6 +414,11 @@ export class EventBusinessRules {
 
     // Criterio 3: Tiene precio cuando el existente no tiene
     if (incoming.price && !existing.price) {
+      return true;
+    }
+
+    // Criterio 4: Tiene fecha cuando el existente no tiene
+    if (incoming.date && !existing.date) {
       return true;
     }
 

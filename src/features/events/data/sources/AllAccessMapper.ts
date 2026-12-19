@@ -43,16 +43,16 @@ export class AllAccessMapper {
       date = this.parseSpanishDate(dateString);
     }
 
-    // Si no hay fecha válida, usar placeholder
+    // Si no hay fecha válida, dejar undefined en lugar de inventar una fecha placeholder
+    // (detail scraping intentará obtener la fecha real; si tampoco existe, se guarda sin fecha)
     if (!date) {
       // Solo advertir si no se van a enriquecer con detail scraping
       if (!options?.suppressDateWarnings) {
         console.warn(
-          `[AllAccessMapper] No valid date for event: ${card.title || card.link}, using placeholder`
+          `[AllAccessMapper] No valid date for event: ${card.title || card.link}, leaving date empty`
         );
       }
-      // Usar fecha futura genérica (será rechazado por business rules si hay validación estricta)
-      date = new Date(new Date().getFullYear(), 11, 31); // 31 diciembre del año actual
+      date = undefined;
     }
 
     // Extraer venue name del link si es posible
@@ -108,18 +108,24 @@ export class AllAccessMapper {
    * Parsea fecha en formato español
    *
    * Formatos soportados:
-   * - "21 de Noviembre" → Date(año_actual, 10, 21)
-   * - "21&nbsp;de Noviembre" → Date(año_actual, 10, 21)
-   * - "22 de Noviembre" → Date(año_actual, 10, 22)
+   * - "21 de Noviembre" → Date(año_actual_o_siguiente, 10, 21)
+   * - "21&nbsp;de Noviembre" → Date(año_actual_o_siguiente, 10, 21)
+   * - "8 de septiembre de 2027" → Date(2027, 8, 8)
+   * - "20 de Febrero 2027" → Date(2027, 1, 20)
    *
-   * NOTA: No incluye año, se asume año actual.
-   * Si la fecha ya pasó, se asume año siguiente.
+   * Si no incluye año, se asume año actual (o siguiente si la fecha ya pasó).
    */
-  private static parseSpanishDate(dateString: string): Date | undefined {
-    // Limpiar HTML entities
-    const cleaned = dateString.replace(/&nbsp;/g, ' ').trim();
+  public static parseSpanishDate(
+    dateString: string,
+    options?: { requireYear?: boolean }
+  ): Date | undefined {
+    // Limpiar HTML entities y espacios no separables
+    const cleaned = dateString
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/\u00a0/g, ' ')
+      .trim();
 
-    // Patrón: "DD de MONTH"
+    // Patrón: "DD de MONTH" o "DD de MONTH [de] YYYY"
     const monthNames: Record<string, number> = {
       enero: 0,
       febrero: 1,
@@ -136,7 +142,7 @@ export class AllAccessMapper {
       diciembre: 11,
     };
 
-    const match = cleaned.match(/(\d{1,2})\s+de\s+(\w+)/i);
+    const match = cleaned.match(/(\d{1,2})\s+de\s+([a-záéíóú]+)(?:\s+(?:de\s+)?(\d{4}))?/i);
 
     if (!match) {
       return undefined;
@@ -144,20 +150,38 @@ export class AllAccessMapper {
 
     const day = parseInt(match[1], 10);
     const monthName = match[2].toLowerCase();
+    const explicitYear = match[3] ? parseInt(match[3], 10) : undefined;
     const month = monthNames[monthName];
+
+    if (options?.requireYear && !explicitYear) {
+      return undefined;
+    }
 
     if (month === undefined || isNaN(day) || day < 1 || day > 31) {
       return undefined;
     }
 
-    // Construir fecha con año actual
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    let date = new Date(currentYear, month, day);
+    // Construir fecha con año explícito o inferido
+    let date: Date;
+    if (explicitYear !== undefined) {
+      if (explicitYear < 1900 || explicitYear > 2100) {
+        return undefined;
+      }
+      date = new Date(explicitYear, month, day);
+    } else {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      date = new Date(currentYear, month, day);
 
-    // Si la fecha ya pasó, asumir año siguiente
-    if (date < now) {
-      date = new Date(currentYear + 1, month, day);
+      // Si la fecha ya pasó, asumir año siguiente
+      if (date < now) {
+        date = new Date(currentYear + 1, month, day);
+      }
+    }
+
+    // Verificar que la fecha exista realmente en el calendario (evita rollover tipo 31/02)
+    if (date.getMonth() !== month || date.getDate() !== day) {
+      return undefined;
     }
 
     return date;

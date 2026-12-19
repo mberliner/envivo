@@ -167,17 +167,24 @@ export class EventService {
    * @returns Evento duplicado si existe, null si no
    */
   private async findDuplicate(event: Event): Promise<Event | null> {
-    // Buscar eventos en rango de fecha (±24 horas)
-    const dateFrom = new Date(event.date);
-    dateFrom.setHours(dateFrom.getHours() - 24);
+    let candidates: Event[];
 
-    const dateTo = new Date(event.date);
-    dateTo.setHours(dateTo.getHours() + 24);
+    if (event.date) {
+      // Buscar eventos en rango de fecha (±24 horas)
+      const dateFrom = new Date(event.date);
+      dateFrom.setHours(dateFrom.getHours() - 24);
 
-    const candidates = await this.repository.findByFilters({
-      dateFrom,
-      dateTo,
-    });
+      const dateTo = new Date(event.date);
+      dateTo.setHours(dateTo.getHours() + 24);
+
+      candidates = await this.repository.findByFilters({
+        dateFrom,
+        dateTo,
+      });
+    } else {
+      // Sin fecha: buscar entre todos los eventos existentes para deduplicar por externalId / título+venue
+      candidates = await this.repository.findAll();
+    }
 
     // Aplicar fuzzy matching a candidatos
     for (const candidate of candidates) {
@@ -193,8 +200,13 @@ export class EventService {
    * Convierte RawEvent a Event (agrega campos faltantes)
    */
   private rawEventToEvent(rawEvent: RawEvent): Event {
-    // Convertir fecha si viene como string
-    const date = typeof rawEvent.date === 'string' ? new Date(rawEvent.date) : rawEvent.date;
+    // Convertir fecha si viene como string; si falta o está vacía, dejar undefined
+    const date =
+      rawEvent.date === undefined || rawEvent.date === null || rawEvent.date === ''
+        ? undefined
+        : typeof rawEvent.date === 'string'
+          ? new Date(rawEvent.date)
+          : rawEvent.date;
     const endDate = rawEvent.endDate
       ? typeof rawEvent.endDate === 'string'
         ? new Date(rawEvent.endDate)

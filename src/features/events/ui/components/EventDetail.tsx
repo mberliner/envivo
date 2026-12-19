@@ -112,30 +112,32 @@ export function EventDetail({ event }: EventDetailProps) {
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
           <div className="space-y-4">
             {/* Date */}
-            <div className="flex items-start">
-              <svg
-                className="w-6 h-6 text-purple-600 mr-3 flex-shrink-0 mt-0.5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                />
-              </svg>
-              <div>
-                <p className="text-sm text-gray-500 font-medium">Fecha y Hora</p>
-                <p className="text-base text-gray-900 capitalize">{formatDateTime(event.date)}</p>
-                {event.endDate && (
-                  <p className="text-sm text-gray-600 mt-1">
-                    Hasta: {formatDateTime(event.endDate)}
-                  </p>
-                )}
+            {event.date && (
+              <div className="flex items-start">
+                <svg
+                  className="w-6 h-6 text-purple-600 mr-3 flex-shrink-0 mt-0.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
+                </svg>
+                <div>
+                  <p className="text-sm text-gray-500 font-medium">Fecha y Hora</p>
+                  <p className="text-base text-gray-900 capitalize">{formatDateTime(event.date)}</p>
+                  {event.endDate && (
+                    <p className="text-sm text-gray-600 mt-1">
+                      Hasta: {formatDateTime(event.endDate)}
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Venue and Location */}
             <div className="flex items-start">

@@ -20,7 +20,7 @@ export class PrismaEventRepository implements IEventRepository {
       },
     });
 
-    return events.map(this.toDomainEvent);
+    return this.sortDatedFirst(events.map(this.toDomainEvent));
   }
 
   /**
@@ -74,7 +74,7 @@ export class PrismaEventRepository implements IEventRepository {
       },
     });
 
-    const domainEvents = events.map(this.toDomainEvent);
+    const domainEvents = this.sortDatedFirst(events.map(this.toDomainEvent));
 
     // Búsqueda en título y nombre del venue (case-insensitive y sin acentos en memoria,
     // ya que SQLite LIKE no soporta normalización de acentos ni case-insensitivity Unicode)
@@ -90,6 +90,16 @@ export class PrismaEventRepository implements IEventRepository {
     }
 
     return domainEvents;
+  }
+
+  /**
+   * Coloca los eventos con fecha primero (orden ascendente) y los sin fecha al final
+   * (SQLite ordena NULLs primero en ORDER BY date ASC)
+   */
+  private sortDatedFirst(events: Event[]): Event[] {
+    const dated = events.filter((event) => event.date !== undefined);
+    const undated = events.filter((event) => event.date === undefined);
+    return [...dated, ...undated];
   }
 
   /**
@@ -138,7 +148,11 @@ export class PrismaEventRepository implements IEventRepository {
         const eventData = {
           title: event.title,
           description: event.description || null,
-          date: typeof event.date === 'string' ? new Date(event.date) : event.date,
+          date: event.date
+            ? typeof event.date === 'string'
+              ? new Date(event.date)
+              : event.date
+            : null,
           endDate:
             typeof event.endDate === 'string' ? new Date(event.endDate) : event.endDate || null,
           venueName: venueName,
@@ -166,6 +180,10 @@ export class PrismaEventRepository implements IEventRepository {
           }
           if (eventData.priceMax === null && existingEvent.priceMax !== null) {
             eventData.priceMax = existingEvent.priceMax;
+          }
+          // Preservar fecha existente si el nuevo scrape no la encontró
+          if (eventData.date === null && existingEvent.date !== null) {
+            eventData.date = existingEvent.date;
           }
 
           await prisma.event.update({
@@ -246,7 +264,7 @@ export class PrismaEventRepository implements IEventRepository {
       id: prismaEvent.id,
       title: prismaEvent.title,
       description: prismaEvent.description || undefined,
-      date: prismaEvent.date,
+      date: prismaEvent.date ?? undefined,
       endDate: prismaEvent.endDate || undefined,
       venueId: prismaEvent.venueId || undefined,
       venueName: prismaEvent.venueName || undefined,

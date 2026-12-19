@@ -33,7 +33,7 @@ async function main() {
           id: mockEvent.id,
           title: mockEvent.title,
           description: mockEvent.description || null,
-          date: mockEvent.date,
+          date: mockEvent.date ?? null,
           endDate: null, // Los fixtures no tienen endDate
 
           // Ubicación

@@ -95,6 +95,12 @@ describe('EventDetail', () => {
       expect(screen.queryByText('Género Musical')).not.toBeInTheDocument();
     });
 
+    it('should not render date section when date is missing', () => {
+      const eventWithoutDate = { ...mockEvent, date: undefined };
+      render(<EventDetail event={eventWithoutDate} />);
+      expect(screen.queryByText('Fecha y Hora')).not.toBeInTheDocument();
+    });
+
     it('should render "Precio no disponible" when price is missing', () => {
       const eventWithoutPrice = { ...mockEvent, price: undefined };
       render(<EventDetail event={eventWithoutPrice} />);

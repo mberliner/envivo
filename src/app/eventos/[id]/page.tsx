@@ -51,8 +51,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const plainDescription = stripHTML(event.description);
   const excerpt = truncateText(plainDescription, 160);
 
-  // Format date for structured data
-  const dateString = new Date(event.date).toISOString();
+  // Format date for structured data (only if present)
+  const dateString = event.date ? new Date(event.date).toISOString() : undefined;
+
+  const otherMeta: Record<string, string> = {
+    'event:location': `${event.venueName || ''} - ${event.city}, ${event.country}`,
+    'event:category': event.category,
+  };
+  if (dateString) {
+    otherMeta['event:date'] = dateString;
+  }
 
   return {
     title: `${event.title} - EnVivo`,
@@ -70,12 +78,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description: excerpt || `${event.title} en ${event.venueName || event.city}`,
       images: event.imageUrl ? [event.imageUrl] : [],
     },
-    other: {
-      // Structured data hints for search engines
-      'event:date': dateString,
-      'event:location': `${event.venueName || ''} - ${event.city}, ${event.country}`,
-      'event:category': event.category,
-    },
+    other: otherMeta,
   };
 }
 

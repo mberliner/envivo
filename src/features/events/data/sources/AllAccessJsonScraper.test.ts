@@ -552,6 +552,209 @@ describe('AllAccessJsonScraper', () => {
       expect(events).toHaveLength(1);
       expect(events[0].price).toBeUndefined(); // No detail data
     });
+
+    it('should fallback to jsonLd.description when startDate is missing', async () => {
+      const scraperWithDetails = new AllAccessJsonScraper({
+        scrapeDetails: true,
+        delayBetweenDetails: 0,
+      });
+
+      const mockHomepage = `
+        <script>
+          App.bootstrapData({
+            "model": {
+              "data": {
+                "widgetComponents": [
+                  {
+                    "id": "test",
+                    "widgetType": "Grid",
+                    "state": {
+                      "enabled": true,
+                      "cards": [
+                        {
+                          "title": "Sex Pistols",
+                          "description": "En Obras",
+                          "link": "/event/sex-pistols",
+                          "imgUrl": "https://example.com/sp.jpg"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          });
+        </script>
+      `;
+
+      const mockDetailPage = `
+        <html>
+        <head>
+          <script type="application/ld+json">
+            {
+              "@type": "Event",
+              "name": "Sex Pistols",
+              "description": "11 de Septiembre en Obras",
+              "location": { "@type": "Place", "name": "Estadio Obras" },
+              "offers": []
+            }
+          </script>
+        </head>
+        </html>
+      `;
+
+      mockGet
+        .mockResolvedValueOnce({ data: mockHomepage })
+        .mockResolvedValueOnce({ data: mockDetailPage });
+
+      const events = await scraperWithDetails.fetch();
+
+      expect(events).toHaveLength(1);
+      expect(events[0].date).toBeInstanceOf(Date);
+      const date = events[0].date as Date;
+      expect(date.getMonth()).toBe(8);
+      expect(date.getDate()).toBe(11);
+    });
+
+    it('should fallback to HTML block_mixrich explicit year date before sale keywords', async () => {
+      const scraperWithDetails = new AllAccessJsonScraper({
+        scrapeDetails: true,
+        delayBetweenDetails: 0,
+      });
+
+      const mockHomepage = `
+        <script>
+          App.bootstrapData({
+            "model": {
+              "data": {
+                "widgetComponents": [
+                  {
+                    "id": "test",
+                    "widgetType": "Grid",
+                    "state": {
+                      "enabled": true,
+                      "cards": [
+                        {
+                          "title": "Slipknot",
+                          "description": "En Huracán",
+                          "link": "/event/slipknot",
+                          "imgUrl": "https://example.com/slipknot.jpg"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          });
+        </script>
+      `;
+
+      const mockDetailPage = `
+        <html>
+        <head>
+          <script type="application/ld+json">
+            {
+              "@type": "Event",
+              "name": "Slipknot",
+              "description": "En Huracán",
+              "location": { "@type": "Place", "name": "Estadio Huracán" },
+              "offers": []
+            }
+          </script>
+        </head>
+        <body>
+          <div id="event_content">
+            <div class="block_mixrich">
+              <span>8 de septiembre de 2027</span>
+              <p>Estadio Huracán. PREVENTA: 29 de septiembre de 2026.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `;
+
+      mockGet
+        .mockResolvedValueOnce({ data: mockHomepage })
+        .mockResolvedValueOnce({ data: mockDetailPage });
+
+      const events = await scraperWithDetails.fetch();
+
+      expect(events).toHaveLength(1);
+      expect(events[0].date).toBeInstanceOf(Date);
+      const date = events[0].date as Date;
+      expect(date.getFullYear()).toBe(2027);
+      expect(date.getMonth()).toBe(8);
+      expect(date.getDate()).toBe(8);
+    });
+
+    it('should keep date empty and ignore presale dates when no event date exists', async () => {
+      const scraperWithDetails = new AllAccessJsonScraper({
+        scrapeDetails: true,
+        delayBetweenDetails: 0,
+      });
+
+      const mockHomepage = `
+        <script>
+          App.bootstrapData({
+            "model": {
+              "data": {
+                "widgetComponents": [
+                  {
+                    "id": "test",
+                    "widgetType": "Grid",
+                    "state": {
+                      "enabled": true,
+                      "cards": [
+                        {
+                          "title": "BTS",
+                          "description": "Proximamente",
+                          "link": "/event/bts",
+                          "imgUrl": "https://example.com/bts.jpg"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          });
+        </script>
+      `;
+
+      const mockDetailPage = `
+        <html>
+        <head>
+          <script type="application/ld+json">
+            {
+              "@type": "Event",
+              "name": "BTS",
+              "description": "BTS WORLD TOUR IN BUENOS AIRES",
+              "location": { "@type": "Place", "name": "Estadio Unico" },
+              "offers": []
+            }
+          </script>
+        </head>
+        <body>
+          <div id="event_content">
+            <div class="block_mixrich">
+              <p>Desde su debut en junio de 2013. VENTA GENERAL: 10 de noviembre de 2026.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `;
+
+      mockGet
+        .mockResolvedValueOnce({ data: mockHomepage })
+        .mockResolvedValueOnce({ data: mockDetailPage });
+
+      const events = await scraperWithDetails.fetch();
+
+      expect(events).toHaveLength(1);
+      // Note: "junio de 2013" has no day, and "10 de noviembre de 2026" is after VENTA GENERAL
+      expect(events[0].date).toBeUndefined();
+    });
   });
 
   describe('name and type', () => {

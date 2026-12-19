@@ -10,7 +10,7 @@ export interface Event {
   id: string;
   title: string;
   description?: string;
-  date: Date;
+  date?: Date;
   endDate?: Date;
 
   // Ubicación
@@ -61,7 +61,7 @@ export type EventCategory =
 export interface RawEvent {
   title: string;
   description?: string;
-  date: string | Date;
+  date?: string | Date;
   endDate?: string | Date;
   venue?: string;
   city?: string;
