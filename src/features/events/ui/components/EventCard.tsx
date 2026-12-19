@@ -97,17 +97,28 @@ export function EventCard({ event, onDelete }: EventCardProps) {
     >
       {/* Imagen del evento */}
       {event.imageUrl && (
-        <div className="relative h-48 w-full bg-gray-100">
-          <Link href={`/eventos/${event.id}`}>
+        <div className="relative aspect-[2/1] w-full overflow-hidden bg-gray-900">
+          <Link href={`/eventos/${event.id}`} className="relative block h-full w-full">
+            {/* Fondo difuminado */}
+            <Image
+              src={event.imageUrl}
+              alt=""
+              aria-hidden="true"
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              className="object-cover scale-110 blur-xl brightness-50"
+            />
+            {/* Imagen principal completa sin recorte */}
             <Image
               src={event.imageUrl}
               alt={event.title}
               fill
-              className="object-cover cursor-pointer"
+              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              className="z-10 object-contain cursor-pointer"
             />
           </Link>
           {/* Badge de categoría */}
-          <div className="absolute top-2 right-2 flex gap-2">
+          <div className="absolute top-2 right-2 z-20 flex gap-2">
             <span className="bg-purple-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
               {event.category}
             </span>
@@ -117,7 +128,7 @@ export function EventCard({ event, onDelete }: EventCardProps) {
           <button
             onClick={handleDelete}
             disabled={isDeleting}
-            className="absolute top-2 left-2 bg-red-600 hover:bg-red-700 text-white p-2 rounded-full shadow-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed z-10"
+            className="absolute top-2 left-2 z-20 bg-red-600 hover:bg-red-700 text-white p-2 rounded-full shadow-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title="Ocultar este evento"
             aria-label="Ocultar evento"
           >

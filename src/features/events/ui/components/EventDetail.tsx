@@ -94,10 +94,27 @@ export function EventDetail({ event }: EventDetailProps) {
       <div className="container mx-auto px-4 py-8 max-w-4xl">
         {/* Hero Image */}
         {event.imageUrl && (
-          <div className="relative w-full aspect-video bg-gray-200 rounded-lg overflow-hidden shadow-lg mb-6">
-            <Image src={event.imageUrl} alt={event.title} fill className="object-cover" />
+          <div className="relative w-full aspect-video flex items-center justify-center bg-gray-900 rounded-lg overflow-hidden shadow-lg mb-6">
+            {/* Fondo difuminado */}
+            <Image
+              src={event.imageUrl}
+              alt=""
+              aria-hidden="true"
+              fill
+              unoptimized
+              className="object-cover scale-110 blur-xl brightness-50"
+            />
+            {/* Imagen principal completa sin recorte ni escalado sobre su tamaño natural */}
+            <Image
+              src={event.imageUrl}
+              alt={event.title}
+              width={0}
+              height={0}
+              unoptimized
+              className="relative z-10 h-auto w-auto max-h-full max-w-full min-h-0 min-w-0 object-contain"
+            />
             {/* Category Badge */}
-            <div className="absolute top-4 right-4">
+            <div className="absolute top-4 right-4 z-20">
               <span className="bg-purple-600 text-white text-sm font-semibold px-4 py-2 rounded-full shadow-lg">
                 {event.category}
               </span>

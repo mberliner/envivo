@@ -38,11 +38,17 @@ describe('EventDetail', () => {
     });
 
     it('should render event image', () => {
-      render(<EventDetail event={mockEvent} />);
+      const { container } = render(<EventDetail event={mockEvent} />);
+      const backdrop = container.querySelector('img[aria-hidden="true"]');
+      expect(backdrop).toBeInTheDocument();
+      expect(backdrop).toHaveClass('object-cover', 'blur-xl', 'brightness-50');
+
       const image = screen.getByAltText('Concierto de Rock');
       expect(image).toBeInTheDocument();
-      // Next.js Image component transforms src, so we check it contains the original URL
       expect(image.getAttribute('src')).toContain('example.com');
+      expect(image).toHaveClass('object-contain', 'w-auto', 'h-auto', 'max-w-full', 'max-h-full');
+      expect(image).not.toHaveClass('object-cover');
+      expect(image).not.toHaveClass('object-top');
     });
 
     it('should render category badge', () => {
