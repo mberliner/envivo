@@ -7,7 +7,7 @@
  * El sitio usa la plataforma Crowder (mismo backend que AllAccess).
  * Estructura HTML simple y consistente.
  *
- * Actualizado: Noviembre 2025
+ * Actualizado: Diciembre 2026
  */
 
 import { ScraperConfig } from '@/features/events/data/sources/web/types/ScraperConfig';
@@ -21,12 +21,11 @@ export const teatroVorterixConfig: ScraperConfig = {
     // URL del venue en AllAccess
     url: '/venue/teatro-vorterix',
 
-    // No hay contenedor específico, los eventos están directamente en el body
-    containerSelector: undefined,
+    // Contenedor de la grilla de eventos
+    containerSelector: '.events_grid',
 
-    // Cada evento es un <a> con clases col-sm-6 col-md-4
-    // Contiene un div.show-thumb con la info del evento
-    itemSelector: 'a.col-sm-6.col-md-4',
+    // Cada evento es un div.grid_element dentro de div.events_grid
+    itemSelector: '.grid_element',
 
     // No hay paginación (todos los eventos en una página)
     pagination: {
@@ -35,19 +34,18 @@ export const teatroVorterixConfig: ScraperConfig = {
   },
 
   selectors: {
-    // Título: <h2> dentro de .show-info
-    title: '.show-info h2',
+    // Título: <h3 class="item_title"> dentro de .details
+    title: 'h3.item_title',
 
-    // Fecha: <h3> dentro de .show-info
-    // Formato: "29 de Noviembre", "12 de Diciembre 2025", "21&nbsp;de Noviembre"
-    date: '.show-info h3',
+    // Fecha: no se muestra en la tarjeta del listado (span.grid-date contiene el venue).
+    // Se extrae desde el JSON-LD de la página de detalles (detailPage.enabled = true).
+    date: undefined,
 
-    // Imagen: <img> con src (no lazy loading, ya tiene el src directo)
-    image: '.show-thumb img@src',
+    // Imagen: <img> dentro de .image (src directo de cdn.getcrowder.com)
+    image: '.image img@src',
 
-    // Link: el href del <a> (el itemSelector ya es el <a>, así que extraemos su atributo directamente)
-    // NOTA: Como itemSelector es "a.col-sm-6.col-md-4", $item ya es el <a>, no necesitamos un selector
-    link: 'self@href',
+    // Link: el href del <a> dentro de div.grid_element
+    link: 'a@href',
 
     // Campos sin selector (usamos defaultValues)
     venue: undefined,
@@ -69,20 +67,12 @@ export const teatroVorterixConfig: ScraperConfig = {
   },
 
   transforms: {
-    // Parsear fechas de Teatro Vorterix: maneja &nbsp;, fechas sin año, múltiples fechas
-    // "29 de Noviembre" → Date
-    // "12 de Diciembre 2025" → Date
-    // "21&nbsp;de Noviembre" → Date
-    // "28 de Noviembre y 5 de Diciembre" → Date (toma la primera)
-    date: 'parseTeatroVorterixDate',
-
     // Convertir URLs relativas a absolutas
-    // ../event/nombre → https://www.allaccess.com.ar/event/nombre
+    // /event/nombre → https://www.allaccess.com.ar/event/nombre
     image: 'toAbsoluteUrl',
     link: 'toAbsoluteUrl',
 
     // Limpiar título: normalizar espacios y caracteres especiales
-    // "FIESTA FOREVER 90s - Edición EGRESADOS" → mismo texto limpio
     title: 'cleanWhitespace',
   },
 
@@ -170,17 +160,16 @@ export const teatroVorterixConfig: ScraperConfig = {
  *
  * 1. PLATAFORMA:
  *    - Usa Crowder/GetCrowder (mismo backend que AllAccess)
- *    - Estructura HTML consistente y predecible
+ *    - El listado renderiza tarjetas div.grid_element dentro de div.events_grid
  *    - Imágenes servidas desde cdn.getcrowder.com
  *
- * 2. FORMATO DE FECHAS:
- *    - Formato: "DD de Mes" o "DD de Mes YYYY"
- *    - Ejemplos: "29 de Noviembre", "12 de Diciembre 2025"
- *    - Algunos tienen &nbsp; en lugar de espacios: "21&nbsp;de Noviembre"
- *    - Transform parseSpanishDate maneja ambos formatos
+ * 2. FECHAS:
+ *    - El listado NO muestra fecha (span.grid-date contiene el nombre del venue)
+ *    - La fecha/hora real se obtiene desde el JSON-LD (startDate) en cada página de detalle
+ *    - Eventos sin startDate publicado en JSON-LD (ej: preventa sin función cargada) se omiten
  *
  * 3. LINKS:
- *    - URLs relativas: ../event/nombre-evento
+ *    - URLs relativas: /event/nombre-evento
  *    - Se convierten a absolutas con toAbsoluteUrl transform
  *
  * 4. CATEGORÍA:
@@ -197,12 +186,11 @@ export const teatroVorterixConfig: ScraperConfig = {
  *    - Todos los eventos se cargan en una sola página
  *
  * 7. DETAIL PAGE:
- *    - Deshabilitado por defecto (suficiente info en el listado)
- *    - Se puede habilitar si se necesita precio o descripción detallada
- *    - El sitio probablemente usa JSON-LD para datos estructurados
+ *    - Habilitado (necesario para fecha/hora, precio y dirección desde JSON-LD)
+ *    - El sitio expone datos estructurados schema.org Event en <script type="application/ld+json">
  *
  * 8. VALIDACIÓN:
- *    - Ejecutar: ts-node scripts/test-teatrovorterix.ts
+ *    - Ejecutar: npx tsx scripts/test-teatrovorterix.ts
  *    - Verificar que los selectores funcionan correctamente
  *    - Ajustar si el sitio cambia su estructura
  */
